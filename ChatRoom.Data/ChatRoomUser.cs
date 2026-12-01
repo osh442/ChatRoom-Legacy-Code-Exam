@@ -7,6 +7,8 @@ namespace ChatRoom.Data
         [Required]
         public int ChatRoomId { get; set; }
 
+        public ChatRoom ChatRoom { get; set; } = null!;
+
         [Required] 
         public string ChatUserId { get; set; } = null!;
 

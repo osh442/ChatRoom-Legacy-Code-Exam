@@ -23,7 +23,26 @@ namespace ChatRoom.Data
         protected override void OnModelCreating(ModelBuilder builder)
         {
             builder.Entity<ChatRoomUser>()
-                .HasKey(cu => new { cu.ChatRoomId, UserId = cu.ChatUserId });
+                .HasKey(cu => new { cu.ChatRoomId, cu.ChatUserId });
+
+            builder.Entity<ChatRoomUser>()
+                .HasOne(cu => cu.ChatRoom)
+                .WithMany(r => r.Members)
+                .HasForeignKey(cu => cu.ChatRoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ChatRoomUser>()
+                .HasOne(cu => cu.ChatUser)
+                .WithMany(u => u.IsMemberOf)
+                .HasForeignKey(cu => cu.ChatUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder
+                .Entity<Message>()
+                .HasOne(m => m.Owner)
+                .WithMany(u => u.Messages)
+                .HasForeignKey(m => m.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder
                 .Entity<ChatRoom>()

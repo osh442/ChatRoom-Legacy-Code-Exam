@@ -15,10 +15,12 @@ namespace ChatRoom.WebApp.Areas.Identity.Pages.Account
     public class LoginModel : PageModel
     {
         private readonly SignInManager<ChatUser> _signInManager;
+        private readonly UserManager<ChatUser> _userManager;
 
-        public LoginModel(SignInManager<ChatUser> signInManager)
+        public LoginModel(SignInManager<ChatUser> signInManager, UserManager<ChatUser> userManager)
         {
             _signInManager = signInManager;
+            _userManager = userManager;
         }
 
         [BindProperty]
@@ -32,6 +34,7 @@ namespace ChatRoom.WebApp.Areas.Identity.Pages.Account
         public class InputModel
         {
             [Required]
+            [Display(Name = "Username or email")]
             public string Username { get; set; }
 
             [Required]
@@ -62,7 +65,27 @@ namespace ChatRoom.WebApp.Areas.Identity.Pages.Account
 
             if (ModelState.IsValid)
             {
-                var result = await _signInManager.PasswordSignInAsync(Input.Username, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+                // Users may log in with either their username or their email address.
+                string userName = Input.Username.Trim();
+                if (userName.Contains('@'))
+                {
+                    try
+                    {
+                        ChatUser user = await _userManager.FindByEmailAsync(userName);
+                        if (user != null)
+                        {
+                            userName = user.UserName;
+                        }
+                    }
+                    catch (System.InvalidOperationException)
+                    {
+                        // More than one account uses this email; require the username instead.
+                        ModelState.AddModelError(string.Empty, "Several accounts use this email. Please log in with your username.");
+                        return Page();
+                    }
+                }
+
+                var result = await _signInManager.PasswordSignInAsync(userName, Input.Password, Input.RememberMe, lockoutOnFailure: false);
                 if (result.Succeeded)
                 {
                     return LocalRedirect(returnUrl);
